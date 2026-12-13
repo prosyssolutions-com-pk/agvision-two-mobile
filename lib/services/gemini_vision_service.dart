@@ -34,7 +34,8 @@ Respond ONLY with valid JSON:
 {
   "produce_name": "Garlic",
   "grade_rating": "Grade B",
-  "texture_score": 81.5
+  "texture_score": 81.5,
+  "defect_notes": "Minor surface dirt near stem"
 }
 ''';
 

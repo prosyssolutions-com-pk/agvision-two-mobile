@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:agvision_scanner/screens/history_screen.dart';
+import 'package:agvision_scanner/screens/login_screen.dart';
 import 'package:agvision_scanner/services/gemini_vision_service.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
@@ -18,10 +19,45 @@ class _AgVisionState extends State<AgVision> {
   CameraController? _cameraController;
   bool _isUploading = false;
 
+  // Multi-tenant fields
+  String? _organizationId;
+  String _orgName = "Loading Packhouse...";
+  String _destinationMarket =
+      "Export"; // Toggle between 'Export' and 'Domestic'
+
   @override
   void initState() {
     super.initState();
     _initCamera();
+    _loadOperatorTenant();
+  }
+
+  Future<void> _loadOperatorTenant() async {
+    try {
+      final supabase = Supabase.instance.client;
+      final user = supabase.auth.currentUser;
+      if (user == null) return;
+
+      final profile = await supabase
+          .from('profiles')
+          .select('organization_id, organizations(name)')
+          .eq('id', user.id)
+          .single();
+
+      if (mounted) {
+        setState(() {
+          _organizationId = profile['organization_id'];
+          _orgName = profile['organizations']?['name'] ?? 'Packhouse';
+        });
+      }
+    } catch (e) {
+      debugPrint("Tenant lookup error: $e");
+      if (mounted) {
+        setState(() {
+          _orgName = "Packhouse (Unlinked)";
+        });
+      }
+    }
   }
 
   Future<void> _initCamera() async {
@@ -43,6 +79,16 @@ class _AgVisionState extends State<AgVision> {
     }
   }
 
+  Future<void> _handleLogout() async {
+    await Supabase.instance.client.auth.signOut();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+      (route) => false,
+    );
+  }
+
   @override
   void dispose() {
     _cameraController?.dispose();
@@ -57,18 +103,31 @@ class _AgVisionState extends State<AgVision> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.green,
-        title: const Text(
-          "AgVision One",
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              "AgVision Two",
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+            Text(
+              _orgName,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: Colors.white70,
+              ),
+            ),
+          ],
         ),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.history, color: Colors.white, size: 28),
+            icon: const Icon(Icons.history, color: Colors.white, size: 26),
             tooltip: "View Scan History",
             onPressed: () {
               Navigator.push(
@@ -77,12 +136,85 @@ class _AgVisionState extends State<AgVision> {
               );
             },
           ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.white, size: 24),
+            tooltip: "Logout",
+            onPressed: _handleLogout,
+          ),
         ],
       ),
       body: isReady
           ? Stack(
               children: [
                 SizedBox.expand(child: CameraPreview(_cameraController!)),
+
+                // Compact ChoiceChip Toggle at top of camera preview
+                Positioned(
+                  top: 14,
+                  left: 16,
+                  right: 16,
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ChoiceChip(
+                            label: const Text("Export"),
+                            selected: _destinationMarket == "Export",
+                            selectedColor: Colors.green,
+                            backgroundColor: Colors.white,
+                            labelStyle: TextStyle(
+                              color: _destinationMarket == "Export"
+                                  ? Colors.white
+                                  : Colors.green,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                            side: BorderSide.none,
+                            showCheckmark: false,
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (selected) {
+                              if (selected) {
+                                setState(() => _destinationMarket = "Export");
+                              }
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          ChoiceChip(
+                            label: const Text("Domestic"),
+                            selected: _destinationMarket == "Domestic",
+                            selectedColor: Colors.green,
+                            backgroundColor: Colors.white,
+                            labelStyle: TextStyle(
+                              color: _destinationMarket == "Domestic"
+                                  ? Colors.white
+                                  : Colors.green,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                            side: BorderSide.none,
+                            showCheckmark: false,
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (selected) {
+                              if (selected) {
+                                setState(() => _destinationMarket = "Domestic");
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
                 if (_isUploading)
                   Container(
                     color: Colors.black45,
@@ -113,7 +245,7 @@ class _AgVisionState extends State<AgVision> {
         backgroundColor: Colors.green,
         icon: const Icon(Icons.camera_alt, color: Colors.white),
         label: Text(
-          _isUploading ? "Processing..." : "Scan Produce",
+          _isUploading ? "Processing..." : "Scan Produce ($_destinationMarket)",
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
@@ -131,6 +263,12 @@ class _AgVisionState extends State<AgVision> {
     setState(() => _isUploading = true);
 
     try {
+      final supabase = Supabase.instance.client;
+      final user = supabase.auth.currentUser;
+      if (user == null || _organizationId == null) {
+        throw Exception("Operator organization profile not loaded.");
+      }
+
       // 1. Capture photo
       XFile temporaryPhoto = await _cameraController!.takePicture();
       File imageFile = File(temporaryPhoto.path);
@@ -144,8 +282,8 @@ class _AgVisionState extends State<AgVision> {
       );
       final finalBytes = compressedBytes ?? await imageFile.readAsBytes();
 
-      String fileName = 'scan_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      final supabase = Supabase.instance.client;
+      String fileName =
+          '$_organizationId/scan_${DateTime.now().millisecondsSinceEpoch}.jpg';
       await supabase.storage
           .from('veg_fruit_scans')
           .uploadBinary(fileName, finalBytes);
@@ -154,42 +292,45 @@ class _AgVisionState extends State<AgVision> {
           .from('veg_fruit_scans')
           .getPublicUrl(fileName);
 
-      // 3. Insert initial record and get its database 'id'
+      // 3. Insert initial multi-tenant record
+
       final insertedRow = await supabase
           .from('sorting_logs')
           .insert({
+            'organization_id': _organizationId,
+            'scanned_by': user.id,
             'produce_name': 'Analyzing...',
             'grade_rating': 'Grade B',
             'texture_score': 0.0,
+            'destination_market': _destinationMarket,
             'photo_url': publicImageUrl,
           })
           .select()
           .single();
-
       final int rowId = insertedRow['id'];
-
-      // 4. SCAN SECOND: Send tiny ~15KB compressed copy to Gemini Vision AI
+      // 4. Analyze with Gemini Vision AI
       final aiResult = await GeminiVisionService.analyzeProduce(imageFile);
       final String produceName = aiResult['produce_name'] ?? 'Unknown';
       final String gradeRating = aiResult['grade_rating'] ?? 'Reject';
       final double textureScore = (aiResult['texture_score'] as num).toDouble();
-
-      // 5. Update the Supabase row with real AI grading results
+      final String defectNotes =
+          aiResult['defect_notes'] ?? 'AI quality verified';
+      // 5. Update Supabase row with AI grade + defect_notes
       await supabase
           .from('sorting_logs')
           .update({
             'produce_name': produceName,
             'grade_rating': gradeRating,
             'texture_score': textureScore,
+            'defect_notes': defectNotes,
           })
           .eq('id', rowId);
-
       // 6. Display result banner
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            "AI Verified: $produceName ($gradeRating - $textureScore%)",
+            "AI Verified: $produceName ($gradeRating - $textureScore%) [$_destinationMarket]",
           ),
           backgroundColor: gradeRating == 'Grade A'
               ? Colors.green

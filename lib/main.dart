@@ -2,6 +2,8 @@ import 'package:agvision_scanner/screens/scanner_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+//import 'screens/agvision_screen.dart'; // Or your existing path to AgVision
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(
