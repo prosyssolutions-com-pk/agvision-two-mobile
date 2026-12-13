@@ -53,8 +53,9 @@
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com
-   cd AgVision_two_Scanner
+   git clone https://github.com/prosyssolutions-com-pk/agvision-two-mobile.git
+cd agvision-two-mobile
+
    ```
 
 2. **Install Flutter packages:**
