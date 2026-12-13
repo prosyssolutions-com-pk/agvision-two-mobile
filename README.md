@@ -29,7 +29,7 @@
 
 ## 📸 App Screenshots
 
-| Operator Login | Produce Scan & Camera | Sync History |
+| Operator Login | Produce Scan & Camera | Scan History PKR |
 | :---: | :---: | :---: |
 | ![Login Screen](./screenshots/login.jpeg) | ![Scanner Screen](./screenshots/scan_diagram.jpg) | ![History Screen](./screenshots/scan-history-pkr.jpeg) |
 | Scan Produce | Scan History USD | Rate Crate |
