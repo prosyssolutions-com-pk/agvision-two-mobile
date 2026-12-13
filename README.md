@@ -33,7 +33,7 @@
 | :---: | :---: | :---: |
 | ![Login Screen](./screenshots/login.jpeg) | ![Scanner Screen](./screenshots/scan_diagram.jpg) | ![History Screen](./screenshots/scan-history-pkr.jpeg) |
 | Scan Produce | Scan History USD | Rate Crate |
-| ![Scan Produce](./screenshots/scan-produce.jpeg) | ![Scanner Screen](./screenshots/scan-history-USD.jpeg) | ![History Screen](./screenshots/rate-crate.jpeg) |
+| ![Scan Produce](./screenshots/scan-produce.jpeg) | ![Scanner Screen](./screenshots/scan-history-usd.jpeg) | ![History Screen](./screenshots/rate-crate.jpeg) |
 | Rate KG | Scan History PKR| Rate Crate |
 | ![rate KG](./screenshots/rate-KG.jpeg) | ![Scan History](./screenshots/scan-history-PKR.jpeg) | ![Splash Screen](./screenshots/splash_screen.jpg) |
 
