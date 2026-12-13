@@ -54,7 +54,7 @@
 1. **Clone the repository:**
    ```bash
    git clone https://github.com/prosyssolutions-com-pk/agvision-two-mobile.git
-cd agvision-two-mobile
+   cd agvision-two-mobile
 
    ```
 
